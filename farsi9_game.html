@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#16213e">
+<title>بازی چهار گزینه‌ای فارسی نهم</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,sans-serif}
+body{background:linear-gradient(135deg,#101326,#16213e,#251845);min-height:100vh;display:flex;justify-content:center;align-items:center;padding:15px;color:#fff}
+.container{background:rgba(255,255,255,.06);border-radius:22px;padding:24px;width:100%;max-width:520px;box-shadow:0 12px 40px #0007;border:1px solid #ffd700aa}
+h1{text-align:center;color:#ffd700;font-size:20px;margin-bottom:15px}
+.info{text-align:center;color:#eee;font-size:14px;margin-bottom:12px}
+.progress-container{height:11px;background:#ffffff20;border-radius:20px;overflow:hidden;margin:16px 0}
+.progress-bar{height:100%;width:0;background:linear-gradient(90deg,#ffd700,#ff9800);border-radius:20px;transition:width .4s}
+.stats{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;color:#ffd700;font-size:13px;gap:8px}
+#soundBtn{background:#ffffff12;border:1px solid #ffd70066;color:white;border-radius:18px;padding:8px 11px;font-size:12px}
+.question{background:#ffffff12;padding:18px;border-radius:14px;font-size:16px;line-height:1.8;margin-bottom:18px;min-height:75px;text-align:center;animation:appear .3s}
+.option{display:block;width:100%;;padding:14px;margin-bottom:10px;background:#0f3460;border:2px solid #16213e;border-radius:11px;color:white;font-size:15px;text-align:right;cursor:pointer;transition:.2s}
+.option:hover:not(:disabled){background:#1a4a7a;transform:translateX(-2px)}
+.option:disabled{cursor:default}.option.correct{background:#238c4a!important;border-color:#1e7e34}.option.wrong{background:#c73545!important;border-color:#a71d2a}
+.btn{display:block;width:100%;;padding:14px;margin-top:12px;background:linear-gradient(135deg,#7045a6,#0f3460);border:0;border-radius:12px;color:#fff;font-size:16px;font-weight:bold;cursor:pointer;box-shadow:0 5px 15px #0004}
+.hidden{display:none!important}.result{text-align:center;font-size:20px;line-height:2;padding:10px;color:#ffd700;font-weight:bold}
+@keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(max-width:400px){.container{padding:17px}h1{font-size:18px}.question{font-size:15px;padding:14px}.option{font-size:14px;padding:12px}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🎯 بازی چهار گزینه‌ای فارسی نهم</h1>
+<div class="info" id="info">در حال آماده‌سازی...</div>
+<div class="progress-container"><div class="progress-bar" id="progressBar"></div></div>
+<div class="stats"><span>🔥 پشت سر هم: <b id="streak">۰</b></span><button id="soundBtn" onclick="toggleSound()">🔊 صدا روشن</button></div>
+<div class="question" id="question">در حال بارگذاری...</div>
+<div id="options"></div>
+<button class="btn hidden" id="nextBtn" onclick="nextQuestion()">سؤال بعدی ▶</button>
+<button class="btn hidden" id="restartBtn" onclick="restartGame()">🔄 شروع مجدد</button>
+</div>
+<script>
+const raw = [
+["معنی واژه «تنبیه» در عبارت «آفرینش همه تنبیه خداوند دل‌بریست» چیست؟","مجازات کردن|بیدار کردن|آفریدن|آرام کردن",1],
+["شاعر بیت «آفرینش همه تنبیه خداوند دل‌بریست» کیست؟","حافظ|مولوی|سعدی|نظامی",2],
+["«تنبیه» در متن درس با کدام واژه هم‌معناست؟","خواب|غفلت|جهل|بیداری",3],
+["در عبارت «دل ندارد که ندارد به خداوند اقرار»، «اقرار» یعنی:","انکار کردن|اعتراف کردن|فرار کردن|پنهان کردن",1],
+["واژه «دل‌بر» به چه معناست؟","غمگین|بی‌احساس|دلربا و جذاب|سنگدل",2],
+["«صُنع» در عنوان درس «عجایب صُنع حق تعالی» به چه معناست؟","صنعت و کارخانه|شنیدن|دانستن|آفرینش و ساخت",3],
+["کتاب «عجایب صُنع حق تعالی» اثر کیست؟","سعدی|زکریای قزوینی|ابن‌سینا|ابوریحان بیرونی",1],
+["«حق تعالی» در متن درس اشاره به چه کسی دارد؟","پادشاه|استاد|خداوند|پدر",2],
+["معنی «عجایب» چیست؟","عجله‌ها|غرابت‌ها|عجیب‌ها|شگفتی‌ها",3],
+["درس «عجایب صُنع حق تعالی» دربارهٔ چه چیزی صحبت می‌کند؟","جنگ‌ها|شگفتی‌های آفرینش|شهرها|غذاها",1],
+["درس «راز موفقیت» دربارهٔ چه موضوعی است؟","ثروت و پول|شهرت|تلاش و پشتکار|بخت و اقبال",2],
+["بر اساس درس «راز موفقیت»، کلید اصلی موفقیت چیست؟","شانس|پول|دوستان|تلاش و کوشش",3],
+["«پشتکار» یعنی:","استقامت و مداومت|عقب افتادن|تنبلی|بی‌حوصلگی",0],
+["کدام ویژگی در درس «راز موفقیت» ستوده شده است؟","تنبلی|امید و پشتکار|غرور|حسادت",1],
+["واژه «موفقیت» از چه ریشه‌ای است؟","فوق|وفق|موفق|فقیر",2],
+["درس «همنشین» دربارهٔ چه چیزی است؟","تنهایی|سفر|کار|تأثیر دوست و همنشین",3],
+["بر اساس درس «همنشین»، انسان از چه چیزی تأثیر می‌گیرد؟","همنشینان خود|آب و هوا|غذا|لباس",0],
+["«همنشین» به چه معناست؟","دشمن|کسی که با ما می‌نشیند|غریبه|مسافر",1],
+["در درس «همنشین» به کدام نکته تأکید شده است؟","پرهیز از همه|تنهایی|انتخاب دوست خوب|سکوت",2],
+["مصراع «با بدان بنشینی و نیکان گمانت» به چه اشاره دارد؟","خوبی همنشین|بی‌تأثیری همنشین|تنهایی|تأثیر بدی همنشین",3],
+["درس «آزادی» دربارهٔ چه مفهومی است؟","آزادگی و رهایی|اسارت|زندان|ترس",0],
+["«آزادی» در ادبیات فارسی بیشتر با چه مفهومی همراه است؟","ثروت|آزادگی و وطن|شهرت|قدرت",1],
+["واژه «آزادی» از کدام ریشه است؟","آز|زاد|آزاد|ادی",2],
+["در درس «آزادی» به کدام ارزش انسانی اشاره شده است؟","ثروت‌اندوزی|قدرت‌طلبی|شهرت|حفظ آزادی و کرامت",3],
+["مفهوم کلی درس «آزادی» چیست؟","ارزش آزادی انسان|محدودیت|ترس از آزادی|بی‌قیدی",0],
+["درس «پرتو امید» دربارهٔ چه موضوعی است؟","سفر|امید و ناامیدی|جنگ|ثروت",1],
+["«پرتو» در عنوان درس «پرتو امید» یعنی:","سایه|تاریکی|فروغ و روشنایی|آتش",2],
+["بر اساس درس «پرتو امید»، امید چه نقشی در زندگی دارد؟","سکون|ترس|غم|روشنایی و حرکت",3],
+["«امید» در ادبیات فارسی نماد چیست؟","روشنایی و آینده|تاریکی|ترس|سکوت",0],
+["در درس «پرتو امید» به کدام نکته اشاره شده است؟","ناامیدی|امیدواری در سختی‌ها|تسلیم|ترس",1],
+["در جمله «کتاب را خواندم»، «کتاب» چه نقشی دارد؟","فاعل|نهاد|مفعول|متمم",2],
+["«دانا» چه نوع کلمه‌ای است؟","اسم|فعل|قید|صفت",3],
+["«می‌روم» چه نوع فعلی است؟","مضارع|ماضی|امر|نهی",0],
+["«رفتم» چه نوع فعلی است؟","مضارع|ماضی|آینده|امر",1],
+["در جمله «علی کتاب را به من داد»، «به من» چه نقشی دارد؟","مفعول|فاعل|متمم|نهاد",2],
+["«گل» در جمله «گل زیباست» چه نقشی دارد؟","مفعول|متمم|فاعل|نهاد",3],
+["تشبیه در کدام گزینه وجود دارد؟","قدّ او چون سرو بود|او قد بلند دارد|او سریع می‌رود|او کتاب خواند",0],
+["«دستِ روزگار» چه آرایه‌ای دارد؟","تشبیه|تشخیص|کنایه|مجاز",1],
+["«لاله» نماد چیست؟","غم|ترس|شهید و آزادی|تنهایی",2],
+["«نسیم» در شعر فارسی نماد چیست؟","طوفان|سرما|غم|پیام‌آور و طراوت",3],
+["«سعدیا، مرد نکونام نمیرد هرگز» شاعر آن کیست؟","سعدی|حافظ|مولوی|فردوسی",0],
+["«مرد نکونام نمیرد هرگز» یعنی:","انسان نمی‌میرد|نام نیک ماندگار است|نام بد می‌ماند|همه می‌میرند",1],
+["«کبک» در ادبیات فارسی نماد چیست؟","ترس|پرواز|خرامیدن و ناز|آواز",2],
+["کدام گزینه از انواع «اسم» است؟","رفت|زیبا|سریع|کتاب",3],
+["«او بسیار سریع دوید» — «بسیار» چه نوع کلمه‌ای است؟","قید|صفت|اسم|فعل",0],
+["در جمله «هوا سرد است»، «سرد» چه نقشی دارد؟","مفعول|مسند|متمم|فاعل",1],
+["کدام جمله دارای «فعل اسنادی» است؟","او رفت|من کتاب خواندم|هوا خوب است|آن‌ها آمدند",2],
+["«مر» در «مرا» مخفف چیست؟","مرا|مرد|مرگ|من را",3],
+["در عبارت «باغِ پرگل»، «پرگل» چه نقشی دارد؟","صفت|مضاف‌الیه|موصوف|فعل",0]
+].map(x=>({q:x[0],options:x[1].split("|"),answer:x[2]}));
+let currentQ=0,score=0,streak=0,answered=false,total=raw.length,soundEnabled=true,audioCtx=null;
+function shuffle(arr){let a=arr.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function playSound(correct){if(!soundEnabled)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type="sine";o.frequency.value=correct?880:220;g.gain.setValueAtTime(.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.22);o.start();o.stop(audioCtx.currentTime+.23)}catch(e){}}
+function toggleSound(){soundEnabled=!soundEnabled;document.getElementById("soundBtn").textContent=soundEnabled?"🔊 صدا روشن":"🔇 صدا خاموش"}
+function showQuestion(){answered=false;let q=raw[currentQ],items=shuffle(q.options.map((text,idx)=>({text,correct:idx===q.answer}))),correctIndex=items.findIndex(x=>x.correct);
+document.getElementById("info").textContent="سؤال "+(currentQ+1).toLocaleString("fa-IR")+" از "+total.toLocaleString("fa-IR")+" | امتیاز: "+score.toLocaleString("fa-IR");
+document.getElementById("progressBar").style.width=((currentQ+1)/total*100)+"%";document.getElementById("streak").textContent=streak.toLocaleString("fa-IR");document.getElementById("question").textContent=q.q;
+let box=document.getElementById("options");box.innerHTML="";
+items.forEach((it,i)=>{let b=document.createElement("button");b.className="option";b.textContent=(i+1).toLocaleString("fa-IR")+") "+it.text;b.onclick=()=>checkAnswer(i,correctIndex);box.appendChild(b)});
+document.getElementById("nextBtn").classList.add("hidden");document.getElementById("restartBtn").classList.add("hidden")}
+function checkAnswer(selected,correctIndex){if(answered)return;answered=true;let opts=document.querySelectorAll(".option");opts.forEach((b,i)=>{b.disabled=true;if(i===correctIndex)b.classList.add("correct");else if(i===selected)b.classList.add("wrong")});
+if(selected===correctIndex){score++;streak++;playSound(true)}else{streak=0;playSound(false)}
+document.getElementById("info").textContent="سؤال "+(currentQ+1).toLocaleString("fa-IR")+" از "+total.toLocaleString("fa-IR")+" | امتیاز: "+score.toLocaleString("fa-IR");document.getElementById("streak").textContent=streak.toLocaleString("fa-IR");
+if(currentQ<total-1)document.getElementById("nextBtn").classList.remove("hidden");else showResult()}
+function nextQuestion(){currentQ++;if(currentQ<total)showQuestion();else showResult()}
+function showResult(){let percent=Math.round(score/total*100),msg=percent>=90?"🏆 عالی! تو یک استاد فارسی هستی!":percent>=75?"🌟 خیلی خوب! ادامه بده!":percent>=50?"👍 خوب! کمی تمرین بیشتر لازم است.":"💪 اشکالی ندارد! دوباره تلاش کن!";
+document.getElementById("info").textContent="امتیاز نهایی: "+score.toLocaleString("fa-IR")+" از "+total.toLocaleString("fa-IR")+" ("+percent.toLocaleString("fa-IR")+"٪)";
+document.getElementById("question").innerHTML='<div class="result">'+msg+'<br>درصد موفقیت: '+percent.toLocaleString("fa-IR")+'٪</div>';document.getElementById("options").innerHTML="";document.getElementById("nextBtn").classList.add("hidden");document.getElementById("restartBtn").classList.remove("hidden");document.getElementById("progressBar").style.width="100%"}
+function restartGame(){currentQ=0;score=0;streak=0;answered=false;showQuestion()}
+showQuestion();
+</script>
+</body>
+</html>
