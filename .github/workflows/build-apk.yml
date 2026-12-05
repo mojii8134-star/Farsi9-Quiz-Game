@@ -3,7 +3,9 @@ name: Build Farsi9 Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
 
 jobs:
   build:
@@ -13,18 +15,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check game file
+        run: |
+          if [ ! -f index.html ]; then
+            echo "ERROR: index.html was not found in the repository root."
+            exit 1
+          fi
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 12266719
+          packages: |
+            platforms;android-35
+            build-tools;35.0.0
+          accept-android-sdk-licenses: true
 
-      - name: Install Android SDK packages
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
 
       - name: Create Android project
         run: |
@@ -81,22 +97,25 @@ jobs:
 
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
               <application
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
                   android:label="بازی فارسی نهم"
-                  android:hardwareAccelerated="true">
+                  android:usesCleartextTraffic="true"
+                  android:allowBackup="false">
 
                   <activity
                       android:name=".MainActivity"
-                      android:exported="true"
-                      android:screenOrientation="portrait">
+                      android:screenOrientation="portrait"
+                      android:exported="true">
 
                       <intent-filter>
-                          <action android:name="android.intent.action.MAIN"/>
-                          <category android:name="android.intent.category.LAUNCHER"/>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
 
                   </activity>
+
               </application>
           </manifest>
           EOF
@@ -112,38 +131,15 @@ jobs:
 
           public class MainActivity extends Activity {
 
+              private WebView webView;
+
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
 
-                  WebView webView = new WebView(this);
-                  webView.setWebViewClient(new WebViewClient());
+                  webView = new WebView(this);
+                  setContentView(webView);
 
                   WebSettings settings = webView.getSettings();
                   settings.setJavaScriptEnabled(true);
-                  settings.setDomStorageEnabled(true);
-                  settings.setDefaultTextEncodingName("UTF-8");
-
-                  webView.setBackgroundColor(0xFF101326);
-
-                  setContentView(webView);
-
-                  webView.loadUrl("file:///android_asset/index.html");
-              }
-          }
-          EOF
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Build APK
-        run: gradle --no-daemon assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Farsi9-Quiz-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+                  settings.setDomStorageEnabled(true
